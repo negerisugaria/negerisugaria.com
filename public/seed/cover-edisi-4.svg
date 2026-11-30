@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1060">
+  <rect width="800" height="1060" fill="#F3EFE6"/>
+  <rect x="44" y="44" width="712" height="972" fill="none" stroke="#18181B" stroke-width="2"/>
+  <circle cx="400" cy="480" r="245" fill="#D94E34"/>
+  <rect x="130" y="340" width="540" height="310" fill="#18181B"/>
+  <rect x="155" y="365" width="230" height="260" fill="#E8DFD1"/>
+  <circle cx="270" cy="470" r="64" fill="#D94E34"/>
+  <path d="M185 600 Q270 530 355 600" fill="#18181B"/>
+  <line x1="415" y1="400" x2="640" y2="400" stroke="#F3EFE6" stroke-width="8"/>
+  <line x1="415" y1="435" x2="610" y2="435" stroke="#F3EFE6" stroke-width="4" opacity="0.7"/>
+  <line x1="415" y1="465" x2="590" y2="465" stroke="#F3EFE6" stroke-width="4" opacity="0.7"/>
+  <line x1="415" y1="530" x2="540" y2="530" stroke="#D94E34" stroke-width="10"/>
+  <text x="130" y="760" font-family="Georgia, serif" font-size="78" font-weight="700" fill="#18181B">VOICE</text>
+  <text x="130" y="830" font-family="sans-serif" font-size="24" letter-spacing="8" fill="#52525B">LITERASI &amp; KREATIVITAS</text>
+</svg>
