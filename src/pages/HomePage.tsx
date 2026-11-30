@@ -15,19 +15,23 @@ import { MagazineCard } from '../components/MagazineCard';
 import { Navbar } from '../components/Navbar';
 import { api } from '../lib/api';
 import { formatDateId } from '../lib/media';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSecretKeyUsed, isSupabaseConfigured } from '../lib/supabase';
 import type { HighlightItem, Magazine } from '../types';
 
 export function HomePage() {
   const [magazines, setMagazines] = useState<Magazine[]>([]);
   const [highlights, setHighlights] = useState<HighlightItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     Promise.all([api.getMagazines(), api.getHighlights()])
       .then(([magRes, hlRes]) => {
         setMagazines(magRes.magazines);
         setHighlights(hlRes.highlights);
+      })
+      .catch((err: unknown) => {
+        setLoadError(err instanceof Error ? err.message : 'Gagal memuat data majalah dari Supabase.');
       })
       .finally(() => setLoading(false));
   }, []);
@@ -140,6 +144,17 @@ export function HomePage() {
                 </Link>
               </div>
             </div>
+          ) : isSecretKeyUsed ? (
+            <div className="rounded-3xl border border-rose-300 bg-rose-50 p-10 text-center">
+              <h1 className="font-serif-editorial text-3xl font-bold text-rose-950">
+                API Key Supabase Salah (Memakai Secret Key)
+              </h1>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-rose-900">
+                <code>VITE_SUPABASE_ANON_KEY</code> saat ini masih berisi <code>sb_secret_...</code>.
+                Ganti di GitHub Secrets dengan <strong>Publishable key</strong> (<code>sb_publishable_...</code>)
+                atau <strong>anon public</strong> key (<code>eyJ...</code>), lalu rebuild ulang.
+              </p>
+            </div>
           ) : !isSupabaseConfigured ? (
             <div className="rounded-3xl border border-amber-300 bg-amber-50 p-10 text-center">
               <h1 className="font-serif-editorial text-3xl font-bold text-amber-950">
@@ -147,8 +162,18 @@ export function HomePage() {
               </h1>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-amber-900">
                 Tambahkan <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_ANON_KEY</code> pada
-                file <code>.env</code> (atau Environment Variables di Vercel/Netlify), lalu jalankan
-                skrip <code>supabase/schema.sql</code> di SQL Editor Supabase Anda.
+                file <code>.env</code> (atau GitHub Repository Secrets), lalu jalankan skrip{' '}
+                <code>supabase/schema.sql</code> di SQL Editor Supabase Anda.
+              </p>
+            </div>
+          ) : loadError ? (
+            <div className="rounded-3xl border border-rose-300 bg-rose-50 p-10 text-center">
+              <h1 className="font-serif-editorial text-2xl font-bold text-rose-950">
+                Gagal Terhubung ke Database Supabase
+              </h1>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-rose-900">{loadError}</p>
+              <p className="mx-auto mt-2 max-w-xl text-xs text-rose-800">
+                Pastikan skrip <code>supabase/schema.sql</code> sudah dijalankan di Supabase SQL Editor.
               </p>
             </div>
           ) : (

@@ -37,8 +37,11 @@ jobs:
         run: |
           if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
             echo "::warning::VITE_SUPABASE_URL atau VITE_SUPABASE_ANON_KEY masih kosong di GitHub Repository Secrets/Variables!"
+          elif [[ "$VITE_SUPABASE_ANON_KEY" == sb_secret_* ]]; then
+            echo "::error::VITE_SUPABASE_ANON_KEY masih berisi sb_secret_... (Secret Key)! Ganti di GitHub Secrets dengan sb_publishable_... atau anon public key (eyJ...)."
+            exit 1
           else
-            echo "Supabase env vars terdeteksi."
+            echo "Supabase env vars terdeteksi (publishable/anon key valid)."
           fi
 
       - name: Build aplikasi Vite
