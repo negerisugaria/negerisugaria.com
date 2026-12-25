@@ -1,6 +1,7 @@
-import { ArrowLeft, BookOpen, KeyRound, Lock, Mail } from 'lucide-react';
+import { ArrowLeft, KeyRound, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo';
 import { api } from '../lib/api';
 
 export function AdminLoginPage() {
@@ -9,16 +10,34 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number>(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const now = Date.now();
+    if (lockedUntil > now) {
+      const waitSec = Math.ceil((lockedUntil - now) / 1000);
+      setError(`Terlalu banyak percobaan gagal. Coba lagi dalam ${waitSec} detik.`);
+      return;
+    }
+
     setError('');
     setLoading(true);
     try {
       await api.login(email, password);
+      setFailedAttempts(0);
+      setLockedUntil(0);
       navigate('/admin');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal masuk sebagai admin.');
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (nextAttempts >= 5) {
+        setLockedUntil(Date.now() + 30_000);
+        setError('Terlalu banyak percobaan gagal. Akun dikunci sementara selama 30 detik.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Gagal masuk sebagai admin.');
+      }
     } finally {
       setLoading(false);
     }
@@ -36,13 +55,11 @@ export function AdminLoginPage() {
         </Link>
 
         <div className="mt-6 rounded-3xl border border-stone-200 bg-white p-8 shadow-xl shadow-stone-200/50">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F4C3A] text-white">
-              <BookOpen className="h-5 w-5" />
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <BrandLogo variant="light" showBadge={false} size="md" />
             <div>
-              <p className="font-mono-meta text-[10px] uppercase tracking-[0.22em] text-[#0F4C3A]">
-                STUDIO REDAKSI
+              <p className="font-mono-meta text-[10px] uppercase tracking-[0.22em] text-[#0024D8]">
+                STUDIO REDAKSI HALOMURIA.COM
               </p>
               <h1 className="font-serif-editorial text-2xl font-bold">Masuk Akun Admin</h1>
             </div>
@@ -114,7 +131,7 @@ export function AdminLoginPage() {
       </div>
 
       <p className="mt-8 text-center font-mono-meta text-xs text-stone-500">
-        SUARA KAMPUS • Sistem Redaksi e-Magazine Sekolah
+        HALO MURIA (halomuria.com) • Media Informasi Digital &amp; Sistem Redaksi e-Magazine
       </p>
     </div>
   );

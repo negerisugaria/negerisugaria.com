@@ -51,15 +51,15 @@ export function CatalogPage() {
 
       <section className="border-b border-stone-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <p className="font-mono-meta text-xs font-semibold uppercase tracking-[0.22em] text-[#0F4C3A]">
-            KATALOG DIGITAL SEKOLAH
+          <p className="font-mono-meta text-xs font-semibold uppercase tracking-[0.22em] text-[#0024D8]">
+            KATALOG HALOMURIA.COM
           </p>
           <h1 className="mt-1.5 font-serif-editorial text-4xl font-bold tracking-tight text-[#111315]">
             Rak Majalah &amp; Arsip Edisi
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-stone-600">
-            Temukan seluruh edisi e-Magazine sekolah. Klik edisi apa pun untuk membaca halaman majalah
-            dalam mode Flipboard interaktif.
+            Temukan seluruh edisi e-Magazine &amp; Media Informasi Digital Halo Muria. Klik edisi apa pun
+            untuk membaca halaman majalah dalam mode Flipboard interaktif.
           </p>
 
           {/* Search & Filters */}

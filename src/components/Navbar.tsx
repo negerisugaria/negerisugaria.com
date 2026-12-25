@@ -1,6 +1,7 @@
-import { BookOpen, Lock, Menu, Sparkles, X } from 'lucide-react';
+import { Lock, Menu, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { BrandLogo } from './BrandLogo';
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
@@ -16,23 +17,8 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-[#FAF8F4]/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <Link to="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C3A] text-white shadow-sm transition-transform group-hover:scale-105">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-serif-editorial text-xl font-bold tracking-tight text-[#111315]">
-                SUARA KAMPUS
-              </span>
-              <span className="hidden rounded-full bg-amber-100 px-2 py-0.5 font-mono-meta text-[10px] font-semibold tracking-wider text-amber-900 sm:inline-block">
-                e-MAGAZINE
-              </span>
-            </div>
-            <p className="font-mono-meta text-[10px] uppercase tracking-[0.2em] text-stone-500">
-              Portal Majalah Digital Sekolah
-            </p>
-          </div>
+        <Link to="/" className="group flex items-center transition-transform hover:scale-[1.01]">
+          <BrandLogo variant="light" />
         </Link>
 
         {/* Desktop Nav */}

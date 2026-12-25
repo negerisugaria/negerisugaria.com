@@ -18,6 +18,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
+import { isSafeMediaUrl } from '../lib/security';
 import type { Magazine, MagazinePage, PageType } from '../types';
 
 export function AdminBuilderPage() {
@@ -620,8 +621,13 @@ export function AdminBuilderPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!photoUrlInput.trim()) return;
-                          setMediaUrls((prev) => [...prev, photoUrlInput.trim()]);
+                          const candidate = photoUrlInput.trim();
+                          if (!candidate) return;
+                          if (!isSafeMediaUrl(candidate)) {
+                            alert('URL foto tidak valid atau diblokir. Gunakan tautan HTTPS yang aman.');
+                            return;
+                          }
+                          setMediaUrls((prev) => [...prev, candidate]);
                           setPhotoUrlInput('');
                         }}
                         className="rounded-xl bg-stone-800 px-3 py-2 text-xs font-semibold text-white"

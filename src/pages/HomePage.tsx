@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer';
+import { BrandLogo } from '../components/BrandLogo';
 import { MagazineCard } from '../components/MagazineCard';
 import { Navbar } from '../components/Navbar';
 import { api } from '../lib/api';
@@ -122,8 +123,8 @@ export function HomePage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30" />
                     <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/50 to-transparent" />
-                    <div className="absolute top-5 left-5 right-5 flex items-center justify-between">
-                      <span className="font-serif-editorial text-lg font-bold text-white">SUARA KAMPUS</span>
+                    <div className="absolute top-5 left-5 right-5 flex items-center justify-between gap-2">
+                      <BrandLogo variant="cover" showBadge={false} size="sm" />
                       <span className="rounded-full bg-white/20 px-3 py-1 font-mono-meta text-[10px] font-semibold text-white backdrop-blur-md">
                         FLIPBOARD
                       </span>
@@ -178,8 +179,10 @@ export function HomePage() {
             </div>
           ) : (
             <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center">
-              <h1 className="font-serif-editorial text-3xl font-bold">SUARA KAMPUS e-Magazine</h1>
-              <p className="mt-2 text-stone-600">Belum ada edisi yang dipublikasikan.</p>
+              <h1 className="font-serif-editorial text-3xl font-bold">
+                Halo Muria (halomuria.com) — Media Informasi Digital
+              </h1>
+              <p className="mt-2 text-stone-600">Belum ada edisi e-Magazine yang dipublikasikan.</p>
               <Link
                 to="/admin"
                 className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0F4C3A] px-6 py-3 text-sm font-semibold text-white"
@@ -237,14 +240,14 @@ export function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono-meta text-xs font-semibold uppercase tracking-[0.22em] text-[#0F4C3A]">
-              DIGITAL HUB SEKOLAH
+            <p className="font-mono-meta text-xs font-semibold uppercase tracking-[0.22em] text-[#0024D8]">
+              HALOMURIA.COM DIGITAL HUB
             </p>
             <h2 className="mt-1 font-serif-editorial text-3xl font-bold tracking-tight text-[#111315] sm:text-4xl">
               Rak Edisi e-Magazine
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-stone-600">
-              Pilih edisi majalah sekolah di bawah ini untuk membuka pengalaman membaca interaktif
+              Pilih edisi majalah digital di bawah ini untuk membuka pengalaman membaca interaktif
               Flipboard lengkap dengan artikel, galeri foto, dan liputan video.
             </p>
           </div>

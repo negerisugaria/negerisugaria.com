@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 170" fill="none">
+  <defs>
+    <linearGradient id="bannerBlue" x1="0" y1="0" x2="560" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#001CC4" />
+      <stop offset="55%" stop-color="#0026E6" />
+      <stop offset="100%" stop-color="#0C3DF5" />
+    </linearGradient>
+  </defs>
+  <rect width="560" height="170" rx="20" fill="url(#bannerBlue)" />
+  <g transform="translate(80, 10)">
+    <path
+      d="M28 102 L120 42 L152 60 L200 10 L242 52 L274 32 L372 95 L292 60 L282 104 L245 55 L210 98 L200 50 L166 105 L146 66 L116 58 L60 92 Z"
+      fill="#FFFFFF"
+      stroke="#0A0E1A"
+      stroke-width="3"
+      stroke-linejoin="round"
+    />
+    <text
+      x="200"
+      y="112"
+      text-anchor="middle"
+      fill="#FFFFFF"
+      stroke="#0A0E1A"
+      stroke-width="3"
+      paint-order="stroke"
+      font-family="Georgia, 'Playfair Display', 'Times New Roman', serif"
+      font-size="40"
+      font-weight="700"
+      font-style="italic"
+      letter-spacing="-0.5"
+    >
+      halomuria.com
+    </text>
+    <text
+      x="200"
+      y="142"
+      text-anchor="middle"
+      fill="#FFFFFF"
+      stroke="#0A0E1A"
+      stroke-width="2"
+      paint-order="stroke"
+      font-family="'Plus Jakarta Sans', Arial, sans-serif"
+      font-size="21"
+      font-weight="700"
+      letter-spacing="0.4"
+    >
+      Media Informasi Digital
+    </text>
+  </g>
+</svg>

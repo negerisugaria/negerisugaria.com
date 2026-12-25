@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type React from 'react';
+import { BrandLogo } from './BrandLogo';
 import { formatDateId, parseVideoUrl } from '../lib/media';
 import type { Magazine, MagazinePage } from '../types';
 
@@ -35,14 +36,7 @@ export function CoverPage({ magazine }: CoverPageProps) {
       {/* Top Masthead */}
       <div className="relative z-10 border-b border-white/20 px-6 pt-5 pb-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="font-serif-editorial text-2xl font-bold tracking-tight text-white">
-              SUARA KAMPUS
-            </p>
-            <p className="font-mono-meta text-[9px] uppercase tracking-[0.26em] text-stone-300">
-              e-Magazine Resmi Sekolah
-            </p>
-          </div>
+          <BrandLogo variant="cover" showBadge={false} size="sm" />
           <span
             className="rounded-full px-3 py-1 font-mono-meta text-[10px] font-semibold tracking-wider text-white shadow-sm"
             style={{ backgroundColor: magazine.accentColor || '#0F4C3A' }}
@@ -157,7 +151,7 @@ export function TocPage({ magazine, pages, onJumpToPage }: TocPageProps) {
       </div>
 
       <div className="flex items-center justify-between border-t border-stone-200 pt-3 font-mono-meta text-[10px] text-stone-500">
-        <span>SUARA KAMPUS • {magazine.year}</span>
+        <span>HALO MURIA (halomuria.com) • {magazine.year}</span>
         <span>HAL. ii</span>
       </div>
     </div>
@@ -437,9 +431,11 @@ export function ContentPage({
               title={page.title}
               className="aspect-video w-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
             />
-          ) : (
+          ) : parsed.embedUrl ? (
             <video
               src={parsed.embedUrl}
               poster={posterUrl}
@@ -448,6 +444,10 @@ export function ContentPage({
               preload="metadata"
               className="aspect-video w-full bg-black object-contain"
             />
+          ) : (
+            <div className="flex aspect-video items-center justify-center text-xs text-stone-400">
+              URL video diblokir karena tidak memenuhi standar keamanan HTTPS.
+            </div>
           )}
         </div>
 
@@ -532,21 +532,21 @@ export function BackCoverPage({ magazine }: { magazine: Magazine }) {
       <div className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-black/45 to-transparent" />
       <div>
         <p className="font-mono-meta text-[10px] uppercase tracking-[0.25em] text-white/70">
-          SUARA KAMPUS DIGITAL HUB
+          HALOMURIA.COM DIGITAL HUB
         </p>
         <h2 className="mt-3 font-serif-editorial text-3xl font-bold leading-tight text-white">
-          Setiap Suara Siswa Layak Mendapat Panggung.
+          Media Informasi Digital &amp; Ruang Literasi Muria.
         </h2>
       </div>
 
       <div className="border-t border-white/25 pt-4">
         <p className="text-xs leading-relaxed text-white/85">
-          Kirimkan artikel, esai foto, atau liputan video terbaikmu melalui Pembina Ekstrakurikuler
-          Jurnalistik dan Redaksi Sekolah.
+          Kirimkan artikel, esai foto, atau liputan video terbaikmu melalui redaksi Media Informasi
+          Digital Halo Muria.
         </p>
         <div className="mt-4 flex items-center justify-between font-mono-meta text-[10px] text-white/75">
           <span>{magazine.editionLabel}</span>
-          <span>© {magazine.year} SUARA KAMPUS</span>
+          <span>© {magazine.year} HALO MURIA</span>
         </div>
       </div>
     </div>

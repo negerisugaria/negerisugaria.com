@@ -7,6 +7,16 @@ import type {
   PageType,
   UploadedFile,
 } from '../types';
+import {
+  assertSafeEditorialFields,
+  assertSafeMediaUrlList,
+  isSafeMediaUrl,
+  sanitizeAccentColor,
+  sanitizeDisplayText,
+  sanitizeMediaUrls,
+  sanitizeSlug,
+  validateUploadFile,
+} from './security';
 import { isSupabaseConfigured, STORAGE_BUCKET, supabase } from './supabase';
 
 function requireClient() {
@@ -76,16 +86,16 @@ function mapPage(row: RawPageRow): MagazinePage {
     magazineId: Number(row.magazine_id),
     pageOrder: Number(row.page_order),
     pageType: row.page_type,
-    rubric: row.rubric || '',
-    title: row.title,
-    subtitle: row.subtitle || '',
-    author: row.author || '',
+    rubric: sanitizeDisplayText(row.rubric || '', 'RUBRIK'),
+    title: sanitizeDisplayText(row.title, 'Halaman Editorial'),
+    subtitle: sanitizeDisplayText(row.subtitle || ''),
+    author: sanitizeDisplayText(row.author || ''),
     layoutStyle: row.layout_style || 'editorial',
-    content: row.content || '',
-    quote: row.quote || '',
-    mediaUrls: parseMediaUrls(row.media_urls),
+    content: sanitizeDisplayText(row.content || ''),
+    quote: sanitizeDisplayText(row.quote || ''),
+    mediaUrls: sanitizeMediaUrls(parseMediaUrls(row.media_urls)),
     videoSource: row.video_source || '',
-    mediaCaption: row.media_caption || '',
+    mediaCaption: sanitizeDisplayText(row.media_caption || ''),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -94,19 +104,20 @@ function mapPage(row: RawPageRow): MagazinePage {
 function mapMagazine(row: RawMagazineRow, includePages = false): Magazine {
   const rawPages = Array.isArray(row.magazine_pages) ? row.magazine_pages : [];
   const sortedPages = [...rawPages].sort((a, b) => a.page_order - b.page_order || a.id - b.id);
+  const safeCover = isSafeMediaUrl(row.cover_image || '') ? row.cover_image : '/seed/cover-edisi-5.svg';
 
   return {
     id: Number(row.id),
-    title: row.title,
+    title: sanitizeDisplayText(row.title, 'Edisi Halo Muria'),
     slug: row.slug,
-    editionLabel: row.edition_label,
+    editionLabel: sanitizeDisplayText(row.edition_label, 'EDISI'),
     year: Number(row.year),
-    category: row.category,
-    tagline: row.tagline || '',
-    description: row.description || '',
-    coverImage: row.cover_image || '/seed/cover-edisi-5.svg',
-    accentColor: row.accent_color || '#0F4C3A',
-    editorInChief: row.editor_in_chief || '',
+    category: sanitizeDisplayText(row.category, 'Edisi Reguler'),
+    tagline: sanitizeDisplayText(row.tagline || ''),
+    description: sanitizeDisplayText(row.description || ''),
+    coverImage: safeCover,
+    accentColor: sanitizeAccentColor(row.accent_color, '#0F4C3A'),
+    editorInChief: sanitizeDisplayText(row.editor_in_chief || ''),
     status: row.status,
     views: Number(row.views || 0),
     publishedAt: row.published_at,
@@ -218,17 +229,17 @@ export const api = {
     const highlights: HighlightItem[] = rows.map((r) => ({
       id: Number(r.id),
       magazineId: Number(r.magazine_id),
-      magazineTitle: r.magazines.title,
+      magazineTitle: sanitizeDisplayText(r.magazines.title, 'Edisi Halo Muria'),
       magazineSlug: r.magazines.slug,
-      magazineEdition: r.magazines.edition_label,
-      magazineAccent: r.magazines.accent_color || '#0F4C3A',
+      magazineEdition: sanitizeDisplayText(r.magazines.edition_label, 'EDISI'),
+      magazineAccent: sanitizeAccentColor(r.magazines.accent_color, '#0F4C3A'),
       pageOrder: Number(r.page_order),
       pageType: r.page_type,
-      rubric: r.rubric,
-      title: r.title,
-      subtitle: r.subtitle || '',
-      author: r.author || '',
-      mediaUrls: parseMediaUrls(r.media_urls),
+      rubric: sanitizeDisplayText(r.rubric, 'RUBRIK'),
+      title: sanitizeDisplayText(r.title, 'Konten Editorial'),
+      subtitle: sanitizeDisplayText(r.subtitle || ''),
+      author: sanitizeDisplayText(r.author || ''),
+      mediaUrls: sanitizeMediaUrls(parseMediaUrls(r.media_urls)),
       videoSource: r.video_source || '',
     }));
 
@@ -237,12 +248,14 @@ export const api = {
 
   // Public (or admin preview): single magazine with ordered pages
   async getMagazineBySlug(slug: string, preview = false) {
+    const cleanSlug = sanitizeSlug(slug);
+    if (!cleanSlug) throw new Error('Format slug majalah tidak valid.');
     const client = requireClient();
 
     const { data, error } = await client
       .from('magazines')
       .select('*, magazine_pages(*)')
-      .eq('slug', slug)
+      .eq('slug', cleanSlug)
       .maybeSingle();
 
     if (error) throw new Error(error.message);
@@ -352,6 +365,18 @@ export const api = {
       throw new Error('Judul majalah dan label edisi wajib diisi.');
     }
 
+    assertSafeEditorialFields({
+      'Judul Majalah': title,
+      'Label Edisi': editionLabel,
+      Kategori: payload.category,
+      Tagline: payload.tagline,
+      Deskripsi: payload.description,
+      'Pemimpin Redaksi': payload.editorInChief,
+    });
+    const [safeCover] = payload.coverImage
+      ? assertSafeMediaUrlList([payload.coverImage], 'Sampul Majalah')
+      : ['/seed/cover-edisi-5.svg'];
+
     const slug = await getUniqueSlug(title);
     const now = new Date().toISOString();
 
@@ -364,10 +389,10 @@ export const api = {
         year: Number(payload.year) || new Date().getFullYear(),
         category: payload.category || 'Edisi Reguler',
         tagline: payload.tagline || title,
-        description: payload.description || payload.tagline || 'Edisi terbaru e-Magazine resmi sekolah.',
-        cover_image: payload.coverImage || '/seed/cover-edisi-5.svg',
-        accent_color: payload.accentColor || '#0F4C3A',
-        editor_in_chief: payload.editorInChief || 'Tim Redaksi Sekolah',
+        description: payload.description || payload.tagline || 'Edisi terbaru e-Magazine Halo Muria.',
+        cover_image: safeCover || '/seed/cover-edisi-5.svg',
+        accent_color: sanitizeAccentColor(payload.accentColor, '#0F4C3A'),
+        editor_in_chief: payload.editorInChief || 'Tim Redaksi Halo Muria',
         status: payload.status === 'published' ? 'published' : 'draft',
         published_at: payload.publishedAt || now.slice(0, 10),
         updated_at: now,
@@ -383,6 +408,19 @@ export const api = {
     const client = requireClient();
     const { magazine: existing } = await api.getAdminMagazine(id);
 
+    assertSafeEditorialFields({
+      'Judul Majalah': payload.title,
+      'Label Edisi': payload.editionLabel,
+      Kategori: payload.category,
+      Tagline: payload.tagline,
+      Deskripsi: payload.description,
+      'Pemimpin Redaksi': payload.editorInChief,
+    });
+    const safeCover =
+      payload.coverImage !== undefined
+        ? assertSafeMediaUrlList([payload.coverImage], 'Sampul Majalah')[0] || existing.coverImage
+        : existing.coverImage;
+
     const nextTitle = payload.title !== undefined ? payload.title.trim() : existing.title;
     const slug = nextTitle !== existing.title ? await getUniqueSlug(nextTitle, id) : existing.slug;
     const now = new Date().toISOString();
@@ -397,8 +435,8 @@ export const api = {
         category: payload.category ?? existing.category,
         tagline: payload.tagline ?? existing.tagline,
         description: payload.description ?? existing.description,
-        cover_image: payload.coverImage ?? existing.coverImage,
-        accent_color: payload.accentColor ?? existing.accentColor,
+        cover_image: safeCover,
+        accent_color: sanitizeAccentColor(payload.accentColor ?? existing.accentColor, existing.accentColor),
         editor_in_chief: payload.editorInChief ?? existing.editorInChief,
         status: payload.status ?? existing.status,
         published_at: payload.publishedAt ?? existing.publishedAt,
@@ -460,6 +498,17 @@ export const api = {
       mediaCaption?: string;
     }
   ) {
+    assertSafeEditorialFields({
+      Rubrik: payload.rubric,
+      'Judul Halaman': payload.title,
+      Subjudul: payload.subtitle,
+      Penulis: payload.author,
+      'Isi Konten': payload.content,
+      Kutipan: payload.quote,
+      'Keterangan Media': payload.mediaCaption,
+    });
+    const safeMediaUrls = assertSafeMediaUrlList(payload.mediaUrls ?? [], 'URL Media');
+
     const client = requireClient();
     const { data: existingPages } = await client
       .from('magazine_pages')
@@ -484,7 +533,7 @@ export const api = {
         layout_style: payload.layoutStyle ?? 'editorial',
         content: payload.content ?? '',
         quote: payload.quote ?? '',
-        media_urls: payload.mediaUrls ?? [],
+        media_urls: safeMediaUrls,
         video_source: payload.videoSource ?? '',
         media_caption: payload.mediaCaption ?? '',
         updated_at: now,
@@ -498,6 +547,20 @@ export const api = {
   },
 
   async updatePage(id: number, payload: Partial<MagazinePage>) {
+    assertSafeEditorialFields({
+      Rubrik: payload.rubric,
+      'Judul Halaman': payload.title,
+      Subjudul: payload.subtitle,
+      Penulis: payload.author,
+      'Isi Konten': payload.content,
+      Kutipan: payload.quote,
+      'Keterangan Media': payload.mediaCaption,
+    });
+    const safeMediaUrls =
+      payload.mediaUrls !== undefined
+        ? assertSafeMediaUrlList(payload.mediaUrls, 'URL Media')
+        : undefined;
+
     const client = requireClient();
     const { data: existing, error: fetchErr } = await client
       .from('magazine_pages')
@@ -519,7 +582,7 @@ export const api = {
         layout_style: payload.layoutStyle ?? row.layout_style,
         content: payload.content ?? row.content,
         quote: payload.quote ?? row.quote,
-        media_urls: payload.mediaUrls ?? parseMediaUrls(row.media_urls),
+        media_urls: safeMediaUrls ?? parseMediaUrls(row.media_urls),
         video_source: payload.videoSource ?? row.video_source,
         media_caption: payload.mediaCaption ?? row.media_caption,
         updated_at: now,
@@ -571,13 +634,14 @@ export const api = {
     const results: UploadedFile[] = [];
 
     for (const file of list) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const { kind, safeName } = validateUploadFile(file);
       const randomPart = Math.random().toString(36).slice(2, 10);
       const storagePath = `media/${Date.now()}-${randomPart}-${safeName}`;
 
       const { error } = await client.storage.from(STORAGE_BUCKET).upload(storagePath, file, {
         cacheControl: '3600',
         upsert: false,
+        contentType: file.type,
       });
 
       if (error) {
@@ -590,7 +654,7 @@ export const api = {
         originalName: file.name,
         mimetype: file.type,
         size: file.size,
-        kind: file.type.startsWith('video/') ? 'video' : 'image',
+        kind,
       });
     }
 

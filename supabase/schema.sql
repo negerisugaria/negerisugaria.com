@@ -60,7 +60,12 @@ $$;
 
 grant execute on function public.increment_magazine_views(bigint) to anon, authenticated;
 
--- 4. Row Level Security (RLS)
+-- 4. Permissions & Row Level Security (RLS)
+grant usage on schema public to anon, authenticated;
+grant select on public.magazines, public.magazine_pages to anon;
+grant all on public.magazines, public.magazine_pages to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 alter table public.magazines enable row level security;
 alter table public.magazine_pages enable row level security;
 
@@ -104,38 +109,52 @@ create policy "Authenticated admins manage magazine pages"
   using (true)
   with check (true);
 
--- 5. Supabase Storage Bucket untuk Cover, Foto & Video
-insert into storage.buckets (id, name, public)
-values ('emagazine-media', 'emagazine-media', true)
-on conflict (id) do update set public = true;
+-- 5. Supabase Storage Bucket untuk Cover, Foto & Video (dibatasi tipe & ukuran aman)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'emagazine-media',
+  'emagazine-media',
+  true,
+  52428800,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/ogg']
+)
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 52428800,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/ogg'];
 
-drop policy if exists "Public read emagazine media" on storage.objects;
-create policy "Public read emagazine media"
-  on storage.objects
-  for select
-  to anon, authenticated
-  using (bucket_id = 'emagazine-media');
+do $$
+begin
+  drop policy if exists "Public read emagazine media" on storage.objects;
+  create policy "Public read emagazine media"
+    on storage.objects
+    for select
+    to anon, authenticated
+    using (bucket_id = 'emagazine-media');
 
-drop policy if exists "Authenticated upload emagazine media" on storage.objects;
-create policy "Authenticated upload emagazine media"
-  on storage.objects
-  for insert
-  to authenticated
-  with check (bucket_id = 'emagazine-media');
+  drop policy if exists "Authenticated upload emagazine media" on storage.objects;
+  create policy "Authenticated upload emagazine media"
+    on storage.objects
+    for insert
+    to authenticated
+    with check (bucket_id = 'emagazine-media');
 
-drop policy if exists "Authenticated update emagazine media" on storage.objects;
-create policy "Authenticated update emagazine media"
-  on storage.objects
-  for update
-  to authenticated
-  using (bucket_id = 'emagazine-media');
+  drop policy if exists "Authenticated update emagazine media" on storage.objects;
+  create policy "Authenticated update emagazine media"
+    on storage.objects
+    for update
+    to authenticated
+    using (bucket_id = 'emagazine-media');
 
-drop policy if exists "Authenticated delete emagazine media" on storage.objects;
-create policy "Authenticated delete emagazine media"
-  on storage.objects
-  for delete
-  to authenticated
-  using (bucket_id = 'emagazine-media');
+  drop policy if exists "Authenticated delete emagazine media" on storage.objects;
+  create policy "Authenticated delete emagazine media"
+    on storage.objects
+    for delete
+    to authenticated
+    using (bucket_id = 'emagazine-media');
+exception when insufficient_privilege then
+  raise notice 'Lewati policy storage.objects (atur lewat menu Storage > Policies di Dashboard jika diperlukan).';
+end $$;
 
 -- 6. Data Awal (Seed) — 3 Edisi Contoh
 do $$

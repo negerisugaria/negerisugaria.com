@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo';
 import { api } from '../lib/api';
 import { formatDateId } from '../lib/media';
 import type { AdminStats, AdminUser, Magazine } from '../types';
@@ -129,16 +130,14 @@ export function AdminDashboardPage() {
       {/* Admin Header */}
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C3A] text-white">
-              <BookOpen className="h-5 w-5" />
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <BrandLogo variant="light" showBadge={false} size="md" />
             <div>
-              <p className="font-mono-meta text-[10px] uppercase tracking-[0.2em] text-[#0F4C3A]">
-                DASHBOARD ADMIN REDAKSI
+              <p className="font-mono-meta text-[10px] uppercase tracking-[0.2em] text-[#0024D8]">
+                DASHBOARD ADMIN REDAKSI • HALOMURIA.COM
               </p>
               <h1 className="font-serif-editorial text-xl font-bold">
-                Studio e-Magazine Sekolah
+                Studio Media Informasi Digital &amp; e-Magazine
               </h1>
             </div>
           </div>

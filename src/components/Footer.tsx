@@ -1,5 +1,6 @@
-import { BookOpen, Compass, ShieldCheck } from 'lucide-react';
+import { Compass, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   return (
@@ -7,20 +8,10 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F4C3A] text-white">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-serif-editorial text-xl font-bold text-white">SUARA KAMPUS</h3>
-                <p className="font-mono-meta text-[10px] uppercase tracking-[0.2em] text-stone-400">
-                  Digital School e-Magazine Hub
-                </p>
-              </div>
-            </div>
+            <BrandLogo variant="dark" showBadge={false} size="lg" />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-400">
-              Platform majalah digital interaktif sekolah yang memadukan jurnalisme siswa, esai foto, dan
-              liputan video dalam pengalaman membaca Flipboard modern.
+              Platform Media Informasi Digital dan e-Magazine interaktif kawasan Muria yang memadukan
+              jurnalisme editorial, esai foto, dan liputan video dalam pengalaman membaca Flipboard modern.
             </p>
           </div>
 
@@ -72,7 +63,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-stone-800 pt-6 text-xs text-stone-500 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Suara Kampus — Portal e-Magazine Digital Sekolah.</p>
+          <p>© {new Date().getFullYear()} Halo Muria (halomuria.com) — Media Informasi Digital &amp; e-Magazine.</p>
           <p className="font-mono-meta">Artikel • Galeri Foto • Liputan Video • Flipboard Reader</p>
         </div>
       </div>

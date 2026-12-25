@@ -1,3 +1,5 @@
+import { isSafeMediaUrl } from './security';
+
 export function parseVideoUrl(url: string): {
   type: 'youtube' | 'vimeo' | 'direct';
   embedUrl: string;
@@ -7,17 +9,17 @@ export function parseVideoUrl(url: string): {
 
   // YouTube patterns (watch?v=, youtu.be/, shorts/, embed/)
   const ytMatch =
-    trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/) ||
+    trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,20})/) ||
     null;
   if (ytMatch?.[1]) {
     return {
       type: 'youtube',
-      embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0`,
     };
   }
 
   // Vimeo pattern
-  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d{5,15})/);
   if (vimeoMatch?.[1]) {
     return {
       type: 'vimeo',
@@ -25,7 +27,7 @@ export function parseVideoUrl(url: string): {
     };
   }
 
-  return { type: 'direct', embedUrl: trimmed };
+  return { type: 'direct', embedUrl: isSafeMediaUrl(trimmed) ? trimmed : '' };
 }
 
 export function formatDateId(dateStr: string): string {
