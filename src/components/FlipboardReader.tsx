@@ -469,6 +469,7 @@ export function FlipboardReader({
             <img
               src={lightboxImage.url}
               alt={lightboxImage.caption || 'Foto Majalah'}
+              referrerPolicy="no-referrer"
               className="max-h-[80vh] w-auto rounded-xl object-contain shadow-2xl"
             />
             {lightboxImage.caption && (
@@ -520,6 +521,7 @@ export function FlipboardReader({
               <img
                 src={readingArticle.mediaUrls[0]}
                 alt={readingArticle.title}
+                referrerPolicy="no-referrer"
                 className="mt-5 max-h-80 w-full rounded-xl object-cover"
               />
             )}

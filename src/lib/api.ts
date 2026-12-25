@@ -8,13 +8,17 @@ import type {
   UploadedFile,
 } from '../types';
 import {
+  assertPositiveIntId,
   assertSafeEditorialFields,
   assertSafeMediaUrlList,
+  generateSecureHex,
   isSafeMediaUrl,
   sanitizeAccentColor,
   sanitizeDisplayText,
   sanitizeMediaUrls,
   sanitizeSlug,
+  toSafePublicError,
+  validateFileMagicBytes,
   validateUploadFile,
 } from './security';
 import { isSupabaseConfigured, STORAGE_BUCKET, supabase } from './supabase';
@@ -153,7 +157,7 @@ async function getUniqueSlug(title: string, excludeId?: number): Promise<string>
       query = query.neq('id', excludeId);
     }
     const { data, error } = await query.maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat sorotan artikel.');
     if (!data) return candidate;
     candidate = `${base}-${counter++}`;
   }
@@ -180,7 +184,7 @@ export const api = {
     }
 
     const { data, error } = await query;
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat daftar majalah.');
 
     let magazines = ((data ?? []) as RawMagazineRow[]).map((row) => mapMagazine(row, false));
 
@@ -212,7 +216,7 @@ export const api = {
       .order('id', { ascending: false })
       .limit(12);
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat sorotan artikel.');
 
     const rows = (data ?? []) as Array<
       RawPageRow & {
@@ -252,13 +256,20 @@ export const api = {
     if (!cleanSlug) throw new Error('Format slug majalah tidak valid.');
     const client = requireClient();
 
+    if (preview) {
+      const { user } = await api.me();
+      if (!user) {
+        throw new Error('Mode pratinjau hanya tersedia untuk admin redaksi.');
+      }
+    }
+
     const { data, error } = await client
       .from('magazines')
       .select('*, magazine_pages(*)')
       .eq('slug', cleanSlug)
       .maybeSingle();
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat edisi majalah.');
     if (!data) throw new Error('Edisi majalah tidak ditemukan.');
 
     const row = data as RawMagazineRow;
@@ -276,13 +287,17 @@ export const api = {
 
   // Auth (Supabase Auth)
   async login(email: string, password: string) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      throw new Error('Email atau kata sandi admin salah.');
+    }
     const client = requireClient();
     const { data, error } = await client.auth.signInWithPassword({
-      email: email.trim(),
+      email: cleanEmail,
       password,
     });
     if (error) {
-      throw new Error(error.message === 'Invalid login credentials' ? 'Email atau kata sandi admin salah.' : error.message);
+      throw new Error('Email atau kata sandi admin salah.');
     }
     if (!data.user) throw new Error('Gagal memverifikasi akun admin.');
 
@@ -326,7 +341,7 @@ export const api = {
       .order('updated_at', { ascending: false })
       .order('id', { ascending: false });
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat daftar majalah admin.');
 
     const magazines = ((data ?? []) as RawMagazineRow[]).map((row) => mapMagazine(row, false));
 
@@ -345,14 +360,15 @@ export const api = {
   },
 
   async getAdminMagazine(id: number) {
+    const safeId = assertPositiveIntId(id, 'ID majalah');
     const client = requireClient();
     const { data, error } = await client
       .from('magazines')
       .select('*, magazine_pages(*)')
-      .eq('id', id)
+      .eq('id', safeId)
       .maybeSingle();
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memuat detail majalah.');
     if (!data) throw new Error('Majalah tidak ditemukan.');
     return { magazine: mapMagazine(data as RawMagazineRow, true) };
   },
@@ -400,13 +416,14 @@ export const api = {
       .select('*, magazine_pages(*)')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal membuat edisi majalah baru.');
     return { magazine: mapMagazine(data as RawMagazineRow, true) };
   },
 
   async updateMagazine(id: number, payload: Partial<Magazine>) {
+    const safeId = assertPositiveIntId(id, 'ID majalah');
     const client = requireClient();
-    const { magazine: existing } = await api.getAdminMagazine(id);
+    const { magazine: existing } = await api.getAdminMagazine(safeId);
 
     assertSafeEditorialFields({
       'Judul Majalah': payload.title,
@@ -442,43 +459,53 @@ export const api = {
         published_at: payload.publishedAt ?? existing.publishedAt,
         updated_at: now,
       })
-      .eq('id', id)
+      .eq('id', safeId)
       .select('*, magazine_pages(*)')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memperbarui edisi majalah.');
     return { magazine: mapMagazine(data as RawMagazineRow, true) };
   },
 
   async deleteMagazine(id: number) {
+    const safeId = assertPositiveIntId(id, 'ID majalah');
     const client = requireClient();
-    const { error } = await client.from('magazines').delete().eq('id', id);
-    if (error) throw new Error(error.message);
+    const { error } = await client.from('magazines').delete().eq('id', safeId);
+    if (error) throw toSafePublicError(error, 'Gagal menghapus edisi majalah.');
     return { ok: true };
   },
 
   async reorderPages(magazineId: number, pageIds: number[]) {
+    const safeMagId = assertPositiveIntId(magazineId, 'ID majalah');
+    if (!Array.isArray(pageIds) || pageIds.length === 0 || pageIds.length > 200) {
+      throw new Error('ID halaman untuk pengurutan tidak valid.');
+    }
+    const safePageIds = pageIds.map((pid) => assertPositiveIntId(pid, 'ID halaman'));
+    if (new Set(safePageIds).size !== safePageIds.length) {
+      throw new Error('ID halaman tidak boleh duplikat.');
+    }
+
     const client = requireClient();
     const now = new Date().toISOString();
 
     await Promise.all(
-      pageIds.map((pageId, index) =>
+      safePageIds.map((pageId, index) =>
         client
           .from('magazine_pages')
           .update({ page_order: index + 1, updated_at: now })
           .eq('id', pageId)
-          .eq('magazine_id', magazineId)
+          .eq('magazine_id', safeMagId)
       )
     );
-    await client.from('magazines').update({ updated_at: now }).eq('id', magazineId);
+    await client.from('magazines').update({ updated_at: now }).eq('id', safeMagId);
 
     const { data, error } = await client
       .from('magazine_pages')
       .select('*')
-      .eq('magazine_id', magazineId)
+      .eq('magazine_id', safeMagId)
       .order('page_order', { ascending: true });
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal menyusun urutan halaman.');
     return { pages: ((data ?? []) as RawPageRow[]).map(mapPage) };
   },
 
@@ -498,6 +525,7 @@ export const api = {
       mediaCaption?: string;
     }
   ) {
+    const safeMagId = assertPositiveIntId(magazineId, 'ID majalah');
     assertSafeEditorialFields({
       Rubrik: payload.rubric,
       'Judul Halaman': payload.title,
@@ -513,7 +541,7 @@ export const api = {
     const { data: existingPages } = await client
       .from('magazine_pages')
       .select('page_order')
-      .eq('magazine_id', magazineId)
+      .eq('magazine_id', safeMagId)
       .order('page_order', { ascending: false })
       .limit(1);
 
@@ -523,7 +551,7 @@ export const api = {
     const { data, error } = await client
       .from('magazine_pages')
       .insert({
-        magazine_id: magazineId,
+        magazine_id: safeMagId,
         page_order: Number(maxOrder) + 1,
         page_type: payload.pageType,
         rubric: payload.rubric,
@@ -541,12 +569,13 @@ export const api = {
       .select('*')
       .single();
 
-    if (error) throw new Error(error.message);
-    await client.from('magazines').update({ updated_at: now }).eq('id', magazineId);
+    if (error) throw toSafePublicError(error, 'Gagal menyimpan halaman majalah.');
+    await client.from('magazines').update({ updated_at: now }).eq('id', safeMagId);
     return { page: mapPage(data as RawPageRow) };
   },
 
   async updatePage(id: number, payload: Partial<MagazinePage>) {
+    const safePageId = assertPositiveIntId(id, 'ID halaman');
     assertSafeEditorialFields({
       Rubrik: payload.rubric,
       'Judul Halaman': payload.title,
@@ -565,7 +594,7 @@ export const api = {
     const { data: existing, error: fetchErr } = await client
       .from('magazine_pages')
       .select('*')
-      .eq('id', id)
+      .eq('id', safePageId)
       .single();
 
     if (fetchErr || !existing) throw new Error('Halaman majalah tidak ditemukan.');
@@ -587,25 +616,26 @@ export const api = {
         media_caption: payload.mediaCaption ?? row.media_caption,
         updated_at: now,
       })
-      .eq('id', id)
+      .eq('id', safePageId)
       .select('*')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw toSafePublicError(error, 'Gagal memperbarui halaman majalah.');
     await client.from('magazines').update({ updated_at: now }).eq('id', row.magazine_id);
     return { page: mapPage(data as RawPageRow) };
   },
 
   async deletePage(id: number) {
+    const safePageId = assertPositiveIntId(id, 'ID halaman');
     const client = requireClient();
     const { data: existing } = await client
       .from('magazine_pages')
       .select('magazine_id')
-      .eq('id', id)
+      .eq('id', safePageId)
       .maybeSingle();
 
-    const { error } = await client.from('magazine_pages').delete().eq('id', id);
-    if (error) throw new Error(error.message);
+    const { error } = await client.from('magazine_pages').delete().eq('id', safePageId);
+    if (error) throw toSafePublicError(error, 'Gagal menghapus halaman majalah.');
 
     if (existing?.magazine_id) {
       const { data: remaining } = await client
@@ -630,12 +660,14 @@ export const api = {
     const client = requireClient();
     const list = Array.from(files);
     if (list.length === 0) throw new Error('Tidak ada file yang dipilih.');
+    if (list.length > 10) throw new Error('Maksimal 10 file per unggahan.');
 
     const results: UploadedFile[] = [];
 
     for (const file of list) {
       const { kind, safeName } = validateUploadFile(file);
-      const randomPart = Math.random().toString(36).slice(2, 10);
+      await validateFileMagicBytes(file);
+      const randomPart = generateSecureHex(8);
       const storagePath = `media/${Date.now()}-${randomPart}-${safeName}`;
 
       const { error } = await client.storage.from(STORAGE_BUCKET).upload(storagePath, file, {
@@ -645,7 +677,7 @@ export const api = {
       });
 
       if (error) {
-        throw new Error(`Gagal mengunggah ${file.name}: ${error.message}`);
+        throw toSafePublicError(error, `Gagal mengunggah file "${safeName}".`);
       }
 
       const { data: urlData } = client.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);

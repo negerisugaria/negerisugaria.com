@@ -69,13 +69,18 @@ export function AdminBuilderPage() {
   };
 
   const loadMagazine = async () => {
+    const numId = Number(id);
+    if (!Number.isSafeInteger(numId) || numId <= 0) {
+      navigate('/admin');
+      return;
+    }
     try {
       const me = await api.me();
       if (!me.user) {
         navigate('/admin/login');
         return;
       }
-      const { magazine: mag } = await api.getAdminMagazine(Number(id));
+      const { magazine: mag } = await api.getAdminMagazine(numId);
       setMagazine(mag);
       setMetaForm({
         title: mag.title,
@@ -248,35 +253,51 @@ export function AdminBuilderPage() {
     const [moved] = copy.splice(index, 1);
     copy.splice(target, 0, moved);
     const pageIds = copy.map((p) => p.id);
-    await api.reorderPages(magazine.id, pageIds);
-    await loadMagazine();
+    try {
+      await api.reorderPages(magazine.id, pageIds);
+      await loadMagazine();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengubah urutan halaman.');
+    }
   };
 
   const handleDeletePage = async (page: MagazinePage) => {
     if (!confirm(`Hapus halaman "${page.title}"?`)) return;
-    await api.deletePage(page.id);
-    if (editingPageId === page.id) {
-      resetFormForType(activeType);
+    try {
+      await api.deletePage(page.id);
+      if (editingPageId === page.id) {
+        resetFormForType(activeType);
+      }
+      await loadMagazine();
+      showToast('Halaman dihapus.');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal menghapus halaman.');
     }
-    await loadMagazine();
-    showToast('Halaman dihapus.');
   };
 
   const handleTogglePublish = async () => {
     if (!magazine) return;
-    const next = magazine.status === 'published' ? 'draft' : 'published';
-    await api.updateMagazine(magazine.id, { status: next });
-    await loadMagazine();
-    showToast(next === 'published' ? 'Majalah diterbitkan ke publik!' : 'Majalah diubah menjadi Draft.');
+    try {
+      const next = magazine.status === 'published' ? 'draft' : 'published';
+      await api.updateMagazine(magazine.id, { status: next });
+      await loadMagazine();
+      showToast(next === 'published' ? 'Majalah diterbitkan ke publik!' : 'Majalah diubah menjadi Draft.');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengubah status publikasi.');
+    }
   };
 
   const handleSaveMeta = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!magazine) return;
-    await api.updateMagazine(magazine.id, metaForm);
-    setMetaOpen(false);
-    await loadMagazine();
-    showToast('Informasi sampul majalah diperbarui.');
+    try {
+      await api.updateMagazine(magazine.id, metaForm);
+      setMetaOpen(false);
+      await loadMagazine();
+      showToast('Informasi sampul majalah diperbarui.');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal memperbarui sampul majalah.');
+    }
   };
 
   if (loading || !magazine) {

@@ -4,20 +4,42 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { api } from '../lib/api';
 
+const LOCK_STORAGE_KEY = 'halomuria_admin_login_guard';
+
+function readLoginGuard(): { attempts: number; lockedUntil: number } {
+  try {
+    const raw = sessionStorage.getItem(LOCK_STORAGE_KEY);
+    if (!raw) return { attempts: 0, lockedUntil: 0 };
+    const parsed = JSON.parse(raw) as { attempts?: unknown; lockedUntil?: unknown };
+    const attempts = Number.isFinite(Number(parsed.attempts)) ? Math.max(0, Math.min(20, Number(parsed.attempts))) : 0;
+    const lockedUntil = Number.isFinite(Number(parsed.lockedUntil)) ? Number(parsed.lockedUntil) : 0;
+    return { attempts, lockedUntil };
+  } catch {
+    return { attempts: 0, lockedUntil: 0 };
+  }
+}
+
+function writeLoginGuard(attempts: number, lockedUntil: number) {
+  try {
+    sessionStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify({ attempts, lockedUntil }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('admin@sekolah.sch.id');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
-  const [lockedUntil, setLockedUntil] = useState<number>(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const now = Date.now();
-    if (lockedUntil > now) {
-      const waitSec = Math.ceil((lockedUntil - now) / 1000);
+    const guard = readLoginGuard();
+    if (guard.lockedUntil > now) {
+      const waitSec = Math.ceil((guard.lockedUntil - now) / 1000);
       setError(`Terlalu banyak percobaan gagal. Coba lagi dalam ${waitSec} detik.`);
       return;
     }
@@ -26,17 +48,17 @@ export function AdminLoginPage() {
     setLoading(true);
     try {
       await api.login(email, password);
-      setFailedAttempts(0);
-      setLockedUntil(0);
+      writeLoginGuard(0, 0);
       navigate('/admin');
     } catch (err) {
-      const nextAttempts = failedAttempts + 1;
-      setFailedAttempts(nextAttempts);
+      const nextAttempts = guard.attempts + 1;
       if (nextAttempts >= 5) {
-        setLockedUntil(Date.now() + 30_000);
+        const lockUntil = Date.now() + 30_000;
+        writeLoginGuard(0, lockUntil);
         setError('Terlalu banyak percobaan gagal. Akun dikunci sementara selama 30 detik.');
       } else {
-        setError(err instanceof Error ? err.message : 'Gagal masuk sebagai admin.');
+        writeLoginGuard(nextAttempts, 0);
+        setError(err instanceof Error ? err.message : 'Email atau kata sandi admin salah.');
       }
     } finally {
       setLoading(false);

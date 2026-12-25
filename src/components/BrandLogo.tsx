@@ -20,8 +20,8 @@ export function BrandLogo({
   return (
     <div className="flex items-center gap-2.5">
       <img
-        src="/logo-muria.jpg"
-        alt="Logo Media Informasi Digital"
+        src="/logo-halomuria.jpg"
+        alt="halomuria.com — Media Informasi Digital"
         className={`${SIZE_CLASSES[size]} w-auto rounded-xl object-contain shadow-sm ${
           isLightSurface ? 'ring-1 ring-black/10' : 'ring-1 ring-white/25'
         }`}

@@ -14,6 +14,15 @@ create table if not exists public.admin_users (
 );
 
 alter table public.admin_users enable row level security;
+revoke all on public.admin_users from anon;
+grant select on public.admin_users to authenticated;
+
+drop policy if exists "Admin can view own allowlist entry" on public.admin_users;
+create policy "Admin can view own allowlist entry"
+  on public.admin_users
+  for select
+  to authenticated
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- Ganti/tambahkan email admin resmi redaksi Anda di sini sebelum mengaktifkan RLS ketat:
 insert into public.admin_users (email, role)
@@ -35,6 +44,7 @@ as $$
   );
 $$;
 
+revoke all on function public.is_editorial_admin() from public;
 grant execute on function public.is_editorial_admin() to authenticated;
 
 -- 2. Fungsi Validasi Anti-Judol & Anti-XSS di Tingkat PostgreSQL
@@ -42,13 +52,15 @@ create or replace function public.is_safe_editorial_text(input text)
 returns boolean
 language sql
 immutable
+set search_path = public
 as $$
   select
     input is null
     or (
-      input !~* '<\s*/?\s*(script|iframe|object|embed|applet|svg|meta|link)\y'
-      and input !~* '\y(javascript|vbscript)\s*:'
-      and input !~* 'data\s*:\s*text/html'
+      input !~* '<\s*/?\s*(script|iframe|object|embed|applet|svg|meta|link|style)\y'
+      and input !~* '\y(javascript|vbscript|file)\s*:'
+      and input !~* 'data\s*:\s*(text/html|image/svg\+xml|application/x-javascript)'
+      and input !~* '\yon(load|error|click|mouseover|focus|mouseenter|submit|input)\s*='
       and input !~* '\y(judol|maxwin|sbobet|ibcbet|dominoqq|bandarqq|idn\s*poker|pkv\s*games)\y'
       and input !~* 'judi\s*(online|bola|slot|togel|casino|poker)'
       and input !~* '(slot\s*(gacor|online|88|777|138)|bocoran\s*rtp|rtp\s*(live|slot|gacor)|pola\s*gacor|situs\s*slot|link\s*gacor)'
@@ -61,21 +73,49 @@ create or replace function public.is_safe_media_url(input text)
 returns boolean
 language sql
 immutable
+set search_path = public
 as $$
   select
     input is null
     or btrim(input) = ''
     or (
-      (input ~ '^/seed/[a-zA-Z0-9._-]+$' or input ~* '^https://')
+      char_length(input) <= 2048
+      and (input ~ '^/seed/[a-zA-Z0-9._-]+$' or input ~* '^https://')
+      and input !~* '^https://(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|169\.254\.|\[)'
       and input !~* '(judol|slotgacor|slot88|slot777|maxwin|togel|sbobet|dominoqq|idnpoker|rtpslot|casinogacor|bandartogel|situsgacor|linkgacor)'
       and public.is_safe_editorial_text(input)
     );
 $$;
 
--- 3. Tambahkan CHECK Constraints pada Tabel Magazines & Magazine Pages
+create or replace function public.are_safe_media_urls(urls jsonb)
+returns boolean
+language sql
+immutable
+set search_path = public
+as $$
+  select
+    jsonb_typeof(urls) = 'array'
+    and jsonb_array_length(urls) <= 20
+    and not exists (
+      select 1
+      from jsonb_array_elements_text(urls) as elem(val)
+      where not public.is_safe_media_url(elem.val)
+    );
+$$;
+
+-- 3. Tambahkan CHECK Constraints & Batas Panjang pada Tabel Magazines & Magazine Pages
 alter table public.magazines drop constraint if exists chk_magazines_safe_content;
 alter table public.magazines add constraint chk_magazines_safe_content check (
-  public.is_safe_editorial_text(title)
+  char_length(title) between 1 and 200
+  and slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+  and char_length(slug) <= 160
+  and char_length(edition_label) between 1 and 80
+  and year between 2000 and 2100
+  and char_length(category) <= 80
+  and char_length(tagline) <= 300
+  and char_length(description) <= 2000
+  and char_length(editor_in_chief) <= 160
+  and public.is_safe_editorial_text(title)
   and public.is_safe_editorial_text(edition_label)
   and public.is_safe_editorial_text(category)
   and public.is_safe_editorial_text(tagline)
@@ -87,14 +127,22 @@ alter table public.magazines add constraint chk_magazines_safe_content check (
 
 alter table public.magazine_pages drop constraint if exists chk_pages_safe_content;
 alter table public.magazine_pages add constraint chk_pages_safe_content check (
-  public.is_safe_editorial_text(rubric)
+  page_order between 1 and 500
+  and char_length(rubric) <= 80
+  and char_length(title) between 1 and 220
+  and char_length(subtitle) <= 400
+  and char_length(author) <= 160
+  and char_length(content) <= 50000
+  and char_length(quote) <= 1000
+  and char_length(media_caption) <= 500
+  and public.is_safe_editorial_text(rubric)
   and public.is_safe_editorial_text(title)
   and public.is_safe_editorial_text(subtitle)
   and public.is_safe_editorial_text(author)
   and public.is_safe_editorial_text(content)
   and public.is_safe_editorial_text(quote)
   and public.is_safe_editorial_text(media_caption)
-  and public.is_safe_editorial_text(media_urls::text)
+  and public.are_safe_media_urls(media_urls)
 );
 
 -- 4. Perketat RLS Policy: Hanya Admin di public.admin_users yang Boleh Menulis Data

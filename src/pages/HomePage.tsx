@@ -119,6 +119,7 @@ export function HomePage() {
                     <img
                       src={featured.coverImage}
                       alt={featured.title}
+                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30" />
@@ -325,6 +326,7 @@ export function HomePage() {
                         <img
                           src={thumb}
                           alt={item.title}
+                          referrerPolicy="no-referrer"
                           className="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>

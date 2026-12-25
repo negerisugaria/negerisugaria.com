@@ -58,6 +58,7 @@ as $$
   where id = mag_id and status = 'published';
 $$;
 
+revoke all on function public.increment_magazine_views(bigint) from public;
 grant execute on function public.increment_magazine_views(bigint) to anon, authenticated;
 
 -- 4. Permissions & Row Level Security (RLS)

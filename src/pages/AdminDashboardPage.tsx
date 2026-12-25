@@ -106,15 +106,23 @@ export function AdminDashboardPage() {
   };
 
   const handleToggleStatus = async (mag: Magazine) => {
-    const nextStatus = mag.status === 'published' ? 'draft' : 'published';
-    await api.updateMagazine(mag.id, { status: nextStatus });
-    loadData();
+    try {
+      const nextStatus = mag.status === 'published' ? 'draft' : 'published';
+      await api.updateMagazine(mag.id, { status: nextStatus });
+      await loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal mengubah status majalah.');
+    }
   };
 
   const handleDelete = async (mag: Magazine) => {
     if (!confirm(`Hapus edisi "${mag.title}" beserta seluruh halamannya?`)) return;
-    await api.deleteMagazine(mag.id);
-    loadData();
+    try {
+      await api.deleteMagazine(mag.id);
+      await loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Gagal menghapus majalah.');
+    }
   };
 
   if (loading) {
